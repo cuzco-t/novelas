@@ -110,10 +110,12 @@ class ModelManager:
             self.unload()
         reset_peak_vram()
         logger.info("Loading model '%s' on demand...", name)
+        model = None
         try:
             model = loader_fn()
             self._active_name = name
             self._active_model = model
             yield model
         finally:
+            model = None
             self.unload()

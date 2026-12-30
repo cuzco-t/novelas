@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 from ai_novel_studio.config import ProjectConfig
 from ai_novel_studio.resource_manager import (
     ModelManager,
+    clear_gpu_memory,
     get_preferred_torch_dtype,
     is_cuda_oom_error,
     step_down_resolution,
@@ -109,6 +110,8 @@ def _generate_with_qwen_image(
                 _save_image_atomic(img, out_path)
                 char.visual_references["frontal"] = str(out_path)
                 save_production_bible(bible, project_dir)
+        del pipe
+        clear_gpu_memory()
 
     # Pass 2: Reference-conditioned additional views via Qwen-Image-Edit
     secondary_views = [v for v in views_to_generate if v[0] != "frontal"]
@@ -216,6 +219,8 @@ def _generate_with_sdxl_ip_adapter(
                             logger.warning("CUDA OOM in SDXL frontal; stepping down to %dx%d", w, h)
                         else:
                             raise
+        del pipe
+        clear_gpu_memory()
 
     # Pass 2: Secondary views conditioned on frontal face via IP-Adapter Plus Face (ViT-H)
     secondary_views = [v for v in views_to_generate if v[0] != "frontal"]
