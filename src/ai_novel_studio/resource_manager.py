@@ -97,11 +97,7 @@ class ModelManager:
         self.max_observed_vram_gb = max(self.max_observed_vram_gb, peak)
         if self._active_model is not None:
             logger.info("Unloading model '%s' (peak VRAM: %.2f GB)", self._active_name, peak)
-            try:
-                if hasattr(self._active_model, "to"):
-                    self._active_model.to("cpu")
-            except Exception:
-                pass
+            # Drop GPU reference directly without moving weights back to CPU RAM (crucial on 12 GB Colab RAM)
             self._active_model = None
             self._active_name = None
         clear_gpu_memory()

@@ -88,14 +88,16 @@ def run_environment_design_stage(
                 variant="fp16",
                 use_safetensors=True,
                 low_cpu_mem_usage=True,
-            )
+            ).to("cuda")
         else:
             from diffusers import QwenImagePipeline  # type: ignore
 
             pipe = QwenImagePipeline.from_pretrained(model_id, torch_dtype=dtype, low_cpu_mem_usage=True)
-        pipe.enable_model_cpu_offload()
+            pipe.enable_model_cpu_offload()
         if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_slicing"):
             pipe.vae.enable_slicing()
+        if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
+            pipe.vae.enable_tiling()
         return pipe
 
     with model_manager.load(model_id, _load) as pipe:

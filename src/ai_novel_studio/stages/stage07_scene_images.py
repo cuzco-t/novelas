@@ -113,15 +113,16 @@ def run_scene_images_stage(
                 variant="fp16",
                 use_safetensors=True,
                 low_cpu_mem_usage=True,
-            )
+            ).to("cuda")
             pipe.load_ip_adapter(
                 "h94/IP-Adapter",
                 subfolder="sdxl_models",
                 weight_name="ip-adapter-plus-face_sdxl_vit-h.safetensors",
             )
-            pipe.enable_model_cpu_offload()
             if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_slicing"):
                 pipe.vae.enable_slicing()
+            if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
+                pipe.vae.enable_tiling()
             return pipe
 
         with model_manager.load(f"{base_id}+IP-Adapter-Face", _load_sdxl_ip) as pipe:
