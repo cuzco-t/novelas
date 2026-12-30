@@ -126,6 +126,28 @@ def sync_to_drive(source_dir: Path, drive_sync_dir: str | Path | None) -> Path |
     return dest_root
 
 
+def restore_from_drive(project_dir: Path, drive_sync_dir: str | Path | None) -> bool:
+    """Restore previously synced project artifacts from Google Drive into local Colab scratch."""
+    if not drive_sync_dir:
+        return False
+    src_root = Path(drive_sync_dir).expanduser().resolve() / project_dir.name
+    if not src_root.exists() or not (src_root / "manifest.json").exists():
+        return False
+    project_dir.mkdir(parents=True, exist_ok=True)
+    for src_file in src_root.rglob("*"):
+        if not src_file.is_file() or src_file.name.startswith("."):
+            continue
+        rel = src_file.relative_to(src_root)
+        dst_file = project_dir / rel
+        if dst_file.exists() and dst_file.stat().st_size == src_file.stat().st_size:
+            continue
+        dst_file.parent.mkdir(parents=True, exist_ok=True)
+        tmp_dst = dst_file.with_name(f".{dst_file.name}.tmp")
+        shutil.copy2(src_file, tmp_dst)
+        tmp_dst.replace(dst_file)
+    return True
+
+
 class ManifestManager:
     """Manages project-level manifest.json for resumability and cache invalidation."""
 

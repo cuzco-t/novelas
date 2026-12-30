@@ -17,6 +17,7 @@ from ai_novel_studio.persistence import (
     ensure_project_structure,
     get_directory_size_mb,
     read_json_model,
+    restore_from_drive,
     sync_to_drive,
 )
 from ai_novel_studio.resource_manager import ModelManager, get_peak_vram_gb
@@ -169,6 +170,9 @@ def generate_novel(
     pipeline_t0 = time.perf_counter()
     config = load_config(config_path)
     project_dir = config.project_dir
+    if resume and config.drive_sync_dir and not (project_dir / "manifest.json").exists():
+        if restore_from_drive(project_dir, config.drive_sync_dir):
+            logger.info("Restored existing project state from Google Drive into %s", project_dir)
     ensure_project_structure(project_dir, config.num_episodes)
     _setup_logging(project_dir)
 
