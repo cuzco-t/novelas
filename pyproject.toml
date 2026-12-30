@@ -7,7 +7,7 @@ name = "ai-novel-studio"
 version = "0.1.0"
 description = "Automated vertical audiovisual mininovel generator using open-weights generative AI models on Google Colab."
 readme = "README.md"
-requires-python = ">=3.10,<3.13"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = [
     "pydantic>=2.6,<3.0",
