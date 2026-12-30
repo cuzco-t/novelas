@@ -82,14 +82,20 @@ def run_environment_design_stage(
         if use_sdxl:
             from diffusers import AutoPipelineForText2Image  # type: ignore
 
-            pipe = AutoPipelineForText2Image.from_pretrained(model_id, torch_dtype=dtype)
+            pipe = AutoPipelineForText2Image.from_pretrained(
+                model_id,
+                torch_dtype=dtype,
+                variant="fp16",
+                use_safetensors=True,
+                low_cpu_mem_usage=True,
+            )
         else:
             from diffusers import QwenImagePipeline  # type: ignore
 
-            pipe = QwenImagePipeline.from_pretrained(model_id, torch_dtype=dtype)
+            pipe = QwenImagePipeline.from_pretrained(model_id, torch_dtype=dtype, low_cpu_mem_usage=True)
         pipe.enable_model_cpu_offload()
-        if hasattr(pipe, "enable_vae_slicing"):
-            pipe.enable_vae_slicing()
+        if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_slicing"):
+            pipe.vae.enable_slicing()
         return pipe
 
     with model_manager.load(model_id, _load) as pipe:

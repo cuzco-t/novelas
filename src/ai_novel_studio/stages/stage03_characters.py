@@ -56,12 +56,11 @@ def _render_dry_run_card(path: Path, width: int, height: int, title: str, subtit
 
 
 def _character_base_prompt(char: BibleCharacter, bible: ProductionBible, view_desc: str) -> str:
-    acc = ", ".join(char.accessories) if char.accessories else "sin accesorios llamativos"
+    # Keep concise (~60 tokens) with framing & K-drama style first so CLIP (77-token limit) never truncates them
     return (
-        f"Photorealistic editorial film still portrait of {char.name}, {char.physical_appearance}, "
-        f"facial features: {char.facial_features}, eyes: {char.eye_color}, hair: {char.hairstyle}, "
-        f"wearing {char.wardrobe}, accessories: {acc}. View: {view_desc}. "
-        f"Style: {bible.art_style}, {bible.cultural_setting}, 35mm photography, natural skin texture."
+        f"Photorealistic K-drama film still, {view_desc}, {char.name}, "
+        f"{char.physical_appearance}, {char.facial_features}, {char.hairstyle}, "
+        f"wearing {char.wardrobe}, 35mm cinematic lighting, natural skin texture."
     )
 
 
@@ -177,10 +176,16 @@ def _generate_with_sdxl_ip_adapter(
     ]
     if needed_frontals:
         def _load_sdxl() -> Any:
-            pipe = AutoPipelineForText2Image.from_pretrained(base_id, torch_dtype=dtype)
+            pipe = AutoPipelineForText2Image.from_pretrained(
+                base_id,
+                torch_dtype=dtype,
+                variant="fp16",
+                use_safetensors=True,
+                low_cpu_mem_usage=True,
+            )
             pipe.enable_model_cpu_offload()
-            if hasattr(pipe, "enable_vae_slicing"):
-                pipe.enable_vae_slicing()
+            if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_slicing"):
+                pipe.vae.enable_slicing()
             return pipe
 
         with model_manager.load(base_id, _load_sdxl) as pipe:
@@ -221,11 +226,15 @@ def _generate_with_sdxl_ip_adapter(
             "h94/IP-Adapter",
             subfolder="models/image_encoder",
             torch_dtype=dtype,
+            low_cpu_mem_usage=True,
         )
         pipe = AutoPipelineForText2Image.from_pretrained(
             base_id,
             image_encoder=image_encoder,
             torch_dtype=dtype,
+            variant="fp16",
+            use_safetensors=True,
+            low_cpu_mem_usage=True,
         )
         pipe.load_ip_adapter(
             "h94/IP-Adapter",
@@ -234,8 +243,8 @@ def _generate_with_sdxl_ip_adapter(
         )
         pipe.set_ip_adapter_scale(0.75)
         pipe.enable_model_cpu_offload()
-        if hasattr(pipe, "enable_vae_slicing"):
-            pipe.enable_vae_slicing()
+        if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_slicing"):
+            pipe.vae.enable_slicing()
         return pipe
 
     with model_manager.load(f"{base_id}+IP-Adapter-Face", _load_sdxl_ip) as ip_pipe:

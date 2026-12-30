@@ -104,11 +104,15 @@ def run_scene_images_stage(
                 "h94/IP-Adapter",
                 subfolder="models/image_encoder",
                 torch_dtype=dtype,
+                low_cpu_mem_usage=True,
             )
             pipe = AutoPipelineForText2Image.from_pretrained(
                 base_id,
                 image_encoder=image_encoder,
                 torch_dtype=dtype,
+                variant="fp16",
+                use_safetensors=True,
+                low_cpu_mem_usage=True,
             )
             pipe.load_ip_adapter(
                 "h94/IP-Adapter",
@@ -116,8 +120,8 @@ def run_scene_images_stage(
                 weight_name="ip-adapter-plus-face_sdxl_vit-h.safetensors",
             )
             pipe.enable_model_cpu_offload()
-            if hasattr(pipe, "enable_vae_slicing"):
-                pipe.enable_vae_slicing()
+            if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_slicing"):
+                pipe.vae.enable_slicing()
             return pipe
 
         with model_manager.load(f"{base_id}+IP-Adapter-Face", _load_sdxl_ip) as pipe:
