@@ -17,8 +17,9 @@ safetensors>=0.4.5
 sentencepiece>=0.2.0
 einops>=0.8.0
 
-# Diffusers (PyPI stable release compatible with huggingface-hub & qwen-tts)
-diffusers>=0.33.0
+# Diffusers (pinned to <0.37.0 for full compatibility with huggingface-hub<1.0 & qwen-tts)
+diffusers>=0.33.0,<0.37.0
+qwen-tts
 
 # Audio / Voice / Transcription
 faster-whisper>=1.1.0
