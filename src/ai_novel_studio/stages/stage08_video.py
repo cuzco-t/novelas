@@ -189,20 +189,67 @@ def _generate_clips_ltx_video(
     diagnostics: EnvironmentDiagnostics,
     model_manager: ModelManager,
 ) -> list[float]:
-    """Generate real I2V clips on low_vram (e.g. Colab T4 15GB) using Lightricks/LTX-Video."""
+    """Generate real I2V clips on low_vram (Colab T4 15GB VRAM / 12GB RAM) using 4-bit LTX-Video."""
     import torch  # type: ignore
-    from diffusers import LTXImageToVideoPipeline  # type: ignore
+    from diffusers import (  # type: ignore
+        BitsAndBytesConfig as DiffusersBitsAndBytesConfig,
+        LTXImageToVideoPipeline,
+        LTXVideoTransformer3DModel,
+    )
     from diffusers.utils import export_to_video  # type: ignore
+    from transformers import (  # type: ignore
+        BitsAndBytesConfig as TransformersBitsAndBytesConfig,
+        T5EncoderModel,
+    )
 
     model_id = config.models.video_model_id or "Lightricks/LTX-Video"
     dtype = get_preferred_torch_dtype(diagnostics.bf16_supported)
     timings: list[float] = []
 
     def _load() -> Any:
-        pipe = LTXImageToVideoPipeline.from_pretrained(model_id, torch_dtype=dtype)
-        pipe.enable_model_cpu_offload()
-        if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
+        # Quantize T5-XXL (19GB FP32 -> ~2.7GB NF4) and LTX DiT to 4-bit so both fit in T4 VRAM & 12GB Colab RAM
+        t5_quant = TransformersBitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=dtype,
+            bnb_4bit_use_double_quant=True,
+        )
+        text_encoder = T5EncoderModel.from_pretrained(
+            model_id,
+            subfolder="text_encoder",
+            quantization_config=t5_quant,
+            torch_dtype=dtype,
+            device_map={"": 0},
+            low_cpu_mem_usage=True,
+        )
+
+        dit_quant = DiffusersBitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=dtype,
+            bnb_4bit_use_double_quant=True,
+        )
+        transformer = LTXVideoTransformer3DModel.from_pretrained(
+            model_id,
+            subfolder="transformer",
+            quantization_config=dit_quant,
+            torch_dtype=dtype,
+            device_map={"": 0},
+            low_cpu_mem_usage=True,
+        )
+
+        pipe = LTXImageToVideoPipeline.from_pretrained(
+            model_id,
+            text_encoder=text_encoder,
+            transformer=transformer,
+            torch_dtype=dtype,
+            low_cpu_mem_usage=True,
+        )
+        pipe.vae.to("cuda")
+        if hasattr(pipe.vae, "enable_tiling"):
             pipe.vae.enable_tiling()
+        if hasattr(pipe.vae, "enable_slicing"):
+            pipe.vae.enable_slicing()
         return pipe
 
     with model_manager.load(model_id, _load) as pipe:
