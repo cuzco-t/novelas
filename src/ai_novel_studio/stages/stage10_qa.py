@@ -152,12 +152,6 @@ def _transcribe_with_faster_whisper(
         logger.warning("faster-whisper not installed; skipping ASR WER/CER verification.")
         return {}
 
-    device = "cuda" if diagnostics.cuda_available else "cpu"
-    compute_type = "float16" if diagnostics.cuda_available else "int8"
-
-    def _load() -> Any:
-        return WhisperModel(config.models.whisper_model_size, device=device, compute_type=compute_type)
-
     def _load_wav_16k_mono(wav_path: Path) -> np.ndarray:
         audio, sr = sf.read(str(wav_path), dtype="float32")
         if audio.ndim > 1:
@@ -170,13 +164,28 @@ def _transcribe_with_faster_whisper(
             audio = np.interp(x_new, x_old, audio).astype(np.float32)
         return np.ascontiguousarray(audio, dtype=np.float32)
 
-    transcripts: dict[str, str] = {}
-    with model_manager.load(f"faster-whisper-{config.models.whisper_model_size}", _load) as model:
-        for shot_id, path in wav_paths.items():
-            audio_16k = _load_wav_16k_mono(path)
-            segments, _ = model.transcribe(audio_16k, language=config.language, beam_size=3)
-            transcripts[shot_id] = " ".join(seg.text.strip() for seg in segments).strip()
-    return transcripts
+    def _run_transcribe(dev: str, ctype: str) -> dict[str, str]:
+        def _load() -> Any:
+            return WhisperModel(config.models.whisper_model_size, device=dev, compute_type=ctype)
+
+        out: dict[str, str] = {}
+        with model_manager.load(f"faster-whisper-{config.models.whisper_model_size}-{dev}", _load) as model:
+            for shot_id, path in wav_paths.items():
+                audio_16k = _load_wav_16k_mono(path)
+                segments, _ = model.transcribe(audio_16k, language=config.language, beam_size=3)
+                out[shot_id] = " ".join(seg.text.strip() for seg in segments).strip()
+        return out
+
+    if diagnostics.cuda_available:
+        try:
+            return _run_transcribe("cuda", "float16")
+        except RuntimeError as exc:
+            logger.warning(
+                "faster-whisper CUDA failed (%s; e.g. CUDA 13 vs libcublas.so.12). Falling back to CPU int8.",
+                exc,
+            )
+
+    return _run_transcribe("cpu", "int8")
 
 
 def run_qa_stage(
