@@ -1,0 +1,27 @@
+# Google Colab GPU runtime dependencies (Python 3.10-3.12)
+# Core contracts & utilities
+pydantic>=2.6,<3.0
+PyYAML>=6.0.1
+numpy>=1.26,<3.0
+Pillow>=10.0
+soundfile>=0.12.1
+opencv-python-headless>=4.10.0
+scipy>=1.13.0
+
+# Hugging Face & PyTorch ecosystem
+transformers>=4.51.0
+accelerate>=1.0.0
+huggingface-hub>=0.26.0
+bitsandbytes>=0.44.0
+safetensors>=0.4.5
+sentencepiece>=0.2.0
+einops>=0.8.0
+
+# Diffusers (latest main recommended for Qwen-Image & Wan 2.2)
+git+https://github.com/huggingface/diffusers.git
+
+# Audio / Voice / Transcription
+faster-whisper>=1.1.0
+# Optional voice packages installed selectively in Colab to avoid dependency conflicts:
+# pip install -U qwen-tts
+# pip install chatterbox-tts

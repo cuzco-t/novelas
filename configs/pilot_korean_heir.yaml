@@ -1,0 +1,64 @@
+# Configuración de prueba de aceptación (Sección 13)
+# Episodio piloto ~30s, 2 personajes adultos, 1 escenario principal, 4-6 planos, 9:16, español LatAm
+
+novel_id: pilot_korean_heir_001
+title: "El Heredero Oculto"
+genre: "drama romántico contemporáneo"
+theme: "Amor verdadero frente al poder y la riqueza familiar"
+cultural_setting: "Corea del Sur contemporánea (Seúl)"
+era: "época actual (2025)"
+num_episodes: 1
+target_episode_duration_sec: 30
+cinematic_style: "estética cinematográfica coreana fotorrealista, iluminación suave de K-drama, poca profundidad de campo, formato vertical 9:16"
+ending_type: cliffhanger
+language: es
+language_variant: es-419
+max_main_characters: 2
+clip_min_sec: 3.0
+clip_max_sec: 6.0
+
+resolution:
+  width: 540
+  height: 960
+
+aspect_ratio: "9:16"
+fps: 24
+seed: 42
+resource_profile: auto
+storage_dir: "./projects"
+drive_sync_dir: null
+audio_library_dir: "./assets/audio"
+execution_mode: auto  # Cambiar a "gpu" en Colab o "dry_run" para prueba local sin GPU
+
+input:
+  type: theme
+  content: >
+    Una joven trabajadora descubre que su esposo, aparentemente humilde, es el heredero secreto
+    de una poderosa familia empresarial coreana. Cuando la familia intenta separarlos, ambos deben
+    decidir si su amor es más importante que la riqueza.
+  allow_screenplay_edits: false
+
+models:
+  llm_model_id: null
+  image_model_id: null
+  image_edit_model_id: null
+  video_model_id: null
+  voice_design_model_id: null
+  voice_synth_backend: chatterbox
+  lip_sync_backend: auto
+  whisper_model_size: small
+
+qa:
+  max_wer: 0.35
+  max_cer: 0.25
+  max_retries_per_shot: 2
+  clipping_threshold_db: -0.3
+  silence_threshold_db: -50.0
+  enable_visual_consistency_check: true
+
+postprod:
+  burn_subtitles: true
+  music_volume_db: -18.0
+  music_duck_db: -10.0
+  target_lufs: -14.0
+  combine_all_episodes: false
