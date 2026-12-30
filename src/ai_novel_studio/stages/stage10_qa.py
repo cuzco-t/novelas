@@ -158,10 +158,23 @@ def _transcribe_with_faster_whisper(
     def _load() -> Any:
         return WhisperModel(config.models.whisper_model_size, device=device, compute_type=compute_type)
 
+    def _load_wav_16k_mono(wav_path: Path) -> np.ndarray:
+        audio, sr = sf.read(str(wav_path), dtype="float32")
+        if audio.ndim > 1:
+            audio = np.mean(audio, axis=1)
+        if sr != 16000 and len(audio) > 0:
+            # Linear resample to 16 kHz required by Whisper without relying on PyAV
+            target_len = max(1, int(round(len(audio) * 16000.0 / sr)))
+            x_old = np.linspace(0.0, 1.0, len(audio), endpoint=False)
+            x_new = np.linspace(0.0, 1.0, target_len, endpoint=False)
+            audio = np.interp(x_new, x_old, audio).astype(np.float32)
+        return np.ascontiguousarray(audio, dtype=np.float32)
+
     transcripts: dict[str, str] = {}
     with model_manager.load(f"faster-whisper-{config.models.whisper_model_size}", _load) as model:
         for shot_id, path in wav_paths.items():
-            segments, _ = model.transcribe(str(path), language=config.language, beam_size=3)
+            audio_16k = _load_wav_16k_mono(path)
+            segments, _ = model.transcribe(audio_16k, language=config.language, beam_size=3)
             transcripts[shot_id] = " ".join(seg.text.strip() for seg in segments).strip()
     return transcripts
 
